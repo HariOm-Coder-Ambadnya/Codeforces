@@ -1,0 +1,352 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>3D Exponential Cube</title>
+
+<style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    background: #080a0e;
+    color: #fff;
+    min-height: 100vh;
+    overflow: hidden;
+    font-family: Inter, Arial, sans-serif;
+}
+
+.container {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 25px;
+}
+
+.heading {
+    text-align: center;
+}
+
+.heading p {
+    color: #77869c;
+    font-size: 11px;
+    letter-spacing: 5px;
+    text-transform: uppercase;
+    margin-bottom: 15px;
+}
+
+.heading h1 {
+    font-size: clamp(32px, 5vw, 55px);
+    font-weight: 400;
+    letter-spacing: -2px;
+}
+
+.heading span {
+    color: #9bbce9;
+}
+
+.scene {
+    width: 360px;
+    height: 340px;
+    perspective: 1200px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.world {
+    position: relative;
+    width: 0;
+    height: 0;
+    transform-style: preserve-3d;
+    animation: rotateWorld 22s linear infinite;
+}
+
+@keyframes rotateWorld {
+    from {
+        transform: rotateX(-25deg) rotateY(0deg);
+    }
+    to {
+        transform: rotateX(-25deg) rotateY(360deg);
+    }
+}
+
+.cube {
+    position: absolute;
+    width: 48px;
+    height: 48px;
+    left: -24px;
+    top: -24px;
+    transform-style: preserve-3d;
+    opacity: 0;
+    will-change: transform, opacity;
+
+    transition:
+        transform 1.5s cubic-bezier(.16, 1, .3, 1),
+        opacity .9s ease;
+}
+
+.face {
+    position: absolute;
+    width: 48px;
+    height: 48px;
+    border: 1px solid rgba(193,220,255,.5);
+    backface-visibility: visible;
+    box-shadow: inset 0 0 12px rgba(255,255,255,.1);
+}
+
+.front {
+    transform: translateZ(24px);
+    background: linear-gradient(135deg,#9bbce9,#496c9c);
+}
+
+.back {
+    transform: rotateY(180deg) translateZ(24px);
+    background: #344d70;
+}
+
+.right {
+    transform: rotateY(90deg) translateZ(24px);
+    background: linear-gradient(135deg,#5579aa,#263d60);
+}
+
+.left {
+    transform: rotateY(-90deg) translateZ(24px);
+    background: #496b96;
+}
+
+.top {
+    transform: rotateX(90deg) translateZ(24px);
+    background: linear-gradient(135deg,#d0e2fa,#89a9d4);
+}
+
+.bottom {
+    transform: rotateX(-90deg) translateZ(24px);
+    background: #1d2e49;
+}
+
+.info {
+    text-align: center;
+}
+
+.number {
+    font-size: 72px;
+    font-weight: 300;
+    letter-spacing: -4px;
+    color: #c5dcff;
+    font-variant-numeric: tabular-nums;
+    transition: opacity .3s;
+}
+
+.label {
+    color: #77869c;
+    font-size: 11px;
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    margin-top: 8px;
+}
+
+.progress {
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+    margin-top: 25px;
+}
+
+.dot {
+    width: 6px;
+    height: 6px;
+    background: #303b4d;
+    border-radius: 50%;
+    transition: all .4s ease;
+}
+
+.dot.active {
+    background: #b6d3fa;
+    box-shadow: 0 0 12px #8db9f3;
+    transform: scale(1.5);
+}
+
+.footer {
+    position: fixed;
+    bottom: 25px;
+    color: #4c596c;
+    font-size: 10px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+}
+
+@media(max-width: 500px) {
+    .scene {
+        transform: scale(.8);
+    }
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <div class="heading">
+        <p>Engineering · Mathematics · Innovation</p>
+        <h1>Exponential <span>Evolution.</span></h1>
+    </div>
+
+    <div class="scene">
+        <div class="world" id="world"></div>
+    </div>
+
+    <div class="info">
+        <div class="number" id="count">01</div>
+        <div class="label">Building possibilities</div>
+
+        <div class="progress">
+            <div class="dot active"></div>
+            <div class="dot"></div>
+            <div class="dot"></div>
+            <div class="dot"></div>
+        </div>
+    </div>
+
+</div>
+
+<div class="footer">One idea. Infinite possibilities.</div>
+
+<script>
+const world = document.getElementById("world");
+const countDisplay = document.getElementById("count");
+const dots = document.querySelectorAll(".dot");
+
+const cubes = [];
+const stages = [1, 2, 4, 8];
+
+const cubeMarkup = `
+    <div class="face front"></div>
+    <div class="face back"></div>
+    <div class="face right"></div>
+    <div class="face left"></div>
+    <div class="face top"></div>
+    <div class="face bottom"></div>
+`;
+
+// Create all eight 3D cubes
+for (let i = 0; i < 8; i++) {
+    const cube = document.createElement("div");
+    cube.className = "cube";
+    cube.innerHTML = cubeMarkup;
+
+    world.appendChild(cube);
+    cubes.push(cube);
+}
+
+// Calculate cube positions
+function getPositions(count) {
+    const s = 52;
+
+    if (count === 1) {
+        return [[0, 0, 0]];
+    }
+
+    if (count === 2) {
+        return [
+            [-26, 0, 0],
+            [26, 0, 0]
+        ];
+    }
+
+    if (count === 4) {
+        return [
+            [-26, -26, 0],
+            [26, -26, 0],
+            [-26, 26, 0],
+            [26, 26, 0]
+        ];
+    }
+
+    const positions = [];
+
+    for (const z of [-1, 1]) {
+        for (const y of [-1, 1]) {
+            for (const x of [-1, 1]) {
+                positions.push([
+                    x * s / 2,
+                    y * s / 2,
+                    z * s / 2
+                ]);
+            }
+        }
+    }
+
+    return positions;
+}
+
+const sleep = ms =>
+    new Promise(resolve => setTimeout(resolve, ms));
+
+// Animate each stage
+async function showStage(count, index) {
+    const positions = getPositions(count);
+
+    countDisplay.style.opacity = "0";
+
+    await sleep(250);
+
+    countDisplay.textContent =
+        String(count).padStart(2, "0");
+
+    countDisplay.style.opacity = "1";
+
+    dots.forEach((dot, i) => {
+        dot.classList.toggle("active", i === index);
+    });
+
+    // Smoothly reveal cubes one after another
+    for (let i = 0; i < cubes.length; i++) {
+        const cube = cubes[i];
+
+        if (i < count) {
+            const [x, y, z] = positions[i];
+
+            cube.style.opacity = "1";
+
+            cube.style.transform = `
+                translate3d(${x}px, ${y}px, ${z}px)
+                scale(1)
+            `;
+
+            await sleep(110);
+        } else {
+            cube.style.opacity = "0";
+
+            cube.style.transform =
+                "translate3d(0px,0px,0px) scale(.15)";
+        }
+    }
+}
+
+// Infinite animation loop
+async function animate() {
+    while (true) {
+        for (let i = 0; i < stages.length; i++) {
+            await showStage(stages[i], i);
+            await sleep(1800);
+        }
+
+        await sleep(1200);
+    }
+}
+
+// Initialize
+animate();
+</script>
+
+</body>
+</html>
